@@ -2,10 +2,32 @@ import numpy as np, warnings
 from sklearn.cluster import KMeans, AgglomerativeClustering
 from sklearn.mixture import GaussianMixture
 from sklearn.metrics import adjusted_rand_score, silhouette_score
-from scipy.stats import rankdata
+from scipy.stats import rankdata, norm
 warnings.filterwarnings("ignore")
 
 KS = [2, 3, 4, 5, 6]
+
+def cohort_mask(c, W, zeta):
+    """learners still enrolled on day W (all learners if the data record no withdrawal dates),
+    optionally without learners who had no activity in [0, W)"""
+    m = np.asarray(c[W].get("enrolled", np.ones(len(c["ids"]), bool))).copy()
+    if zeta == "exclude": m &= ~c[W]["inactive"]
+    return m
+
+def gauss_like(X, rng):
+    """structureless reference 1: multivariate normal with the means and covariance of X"""
+    mu = X.mean(0); C = np.cov(X, rowvar=False) + 1e-9 * np.eye(X.shape[1])
+    return rng.multivariate_normal(mu, C, size=len(X), method="eigh")
+
+def copula_like(X, rng):
+    """structureless reference 2: Gaussian copula that keeps every marginal distribution of X
+    (skewness, long tails, zeros) and its rank correlations, but has a single-peaked dependence structure"""
+    n, d = X.shape
+    Z = norm.ppf((rankdata(X, axis=0) - 0.5) / n)
+    Cz = np.nan_to_num(np.corrcoef(Z, rowvar=False)); np.fill_diagonal(Cz, 1.0)
+    G = rng.multivariate_normal(np.zeros(d), Cz + 1e-9 * np.eye(d), size=n, method="eigh")
+    idx = np.minimum((norm.cdf(G) * n).astype(int), n - 1)
+    return np.sort(X, axis=0)[idx, np.arange(d)]
 
 def zparams(X):
     mu = X.mean(0); sd = X.std(0); sd[sd < 1e-9] = 1.0
@@ -120,7 +142,8 @@ def choose_k(entry, kappa):
     raise ValueError(kappa)
 
 def jaccard_boot_fast(X, k, algo, base_labels, B, seed):
-    rng = np.random.default_rng(seed); n = len(X); vals = []
+    """bootstrap stability: mean cluster-wise Jaccard (Hennig, 2007) and mean ARI on the resampled learners"""
+    rng = np.random.default_rng(seed); n = len(X); vals = []; aris = []
     for b in range(B):
         idx = rng.choice(n, n, replace=True)
         m = fit(X[idx], k, algo, seed=seed + b + 1)
@@ -131,8 +154,8 @@ def jaccard_boot_fast(X, k, algo, base_labels, B, seed):
         sa = M.sum(1, keepdims=True); sb = M.sum(0, keepdims=True)
         J = M / np.maximum(sa + sb - M, 1)
         g = J.max(1)[sa[:, 0] > 0]
-        vals.append(g.mean())
-    return float(np.mean(vals))
+        vals.append(g.mean()); aris.append(adjusted_rand_score(la, lb))
+    return float(np.mean(vals)), float(np.mean(aris))
 
 def seed_stability(X, k, algo, R):
     labs = [fit(X, k, algo, seed=100 + r).labels for r in range(R)]

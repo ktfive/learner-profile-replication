@@ -15,13 +15,13 @@ SOURCES = sorted({s for s, t in PAIRS})
 def run(key):
     t0 = time.time(); c = F[key]; s1 = pickle.load(open(out(f"s1_{key[0]}_{key[1]}.pkl"),"rb")); stab = {}
     for (W, zeta, phi, tau, algo), entry in s1.items():
-        mask = np.ones(len(c["ids"]), bool) if zeta == "retain" else ~c[W]["inactive"]
+        mask = cohort_mask(c, W, zeta)
         X = transform(c[W][phi][mask], tau)
         for k in sorted({choose_k(entry, kp) for kp in ("sil","fixed4","ps")}):
             base = entry[k]["labels"].astype(int)
-            sb = jaccard_boot_fast(X, k, algo, base, B, seed=7)
+            sbJ, sbA = jaccard_boot_fast(X, k, algo, base, B, seed=7)
             ss = np.nan if algo == "ward" else seed_stability(X, k, algo, R)
-            stab[(W, zeta, phi, tau, algo, k)] = (ss, sb)
+            stab[(W, zeta, phi, tau, algo, k)] = (ss, sbJ, sbA)
     pickle.dump(stab, open(out(f"s2_{key[0]}_{key[1]}.pkl"),"wb"))
     return key, round(time.time()-t0, 1)
 

@@ -11,7 +11,7 @@ def run_cohort(key):
     t0 = time.time(); c = F[key]; res = {}
     for W in (28, 56):
         for zeta in ("retain","exclude"):
-            mask = np.ones(len(c["ids"]), bool) if zeta == "retain" else ~c[W]["inactive"]
+            mask = cohort_mask(c, W, zeta)
             for phi in ("A","E","T"):
                 Xraw = c[W][phi][mask]
                 for tau in ("z","rank"):
@@ -26,9 +26,11 @@ def run_cohort(key):
                             nlab = len(np.unique(m.labels))
                             sil = silhouette_score(X, m.labels) if nlab > 1 else -1
                             ma = fit(X[a_idx], k, algo, 1); mb = fit(X[b_idx], k, algo, 2)
-                            ps = 0.5*(comembership_strength(mb.labels, ma.predict(X[b_idx])) +
-                                      comembership_strength(ma.labels, mb.predict(X[a_idx])))
-                            entry[k] = {"model": m, "labels": m.labels.astype(np.int8), "sil": float(sil), "ps": float(ps)}
+                            pb, pa = ma.predict(X[b_idx]), mb.predict(X[a_idx])
+                            ps = 0.5*(comembership_strength(mb.labels, pb) + comembership_strength(ma.labels, pa))
+                            # split-half replicability: the cross-cohort procedure applied to two halves of one cohort (ARI)
+                            rh = 0.5*(adjusted_rand_score(pb, mb.labels) + adjusted_rand_score(pa, ma.labels))
+                            entry[k] = {"model": m, "labels": m.labels.astype(np.int8), "sil": float(sil), "ps": float(ps), "rhalf": float(rh)}
                         res[(W, zeta, phi, tau, algo)] = entry
     pickle.dump(res, open(out(f"s1_{key[0]}_{key[1]}.pkl"),"wb"))
     return key, round(time.time()-t0, 1)

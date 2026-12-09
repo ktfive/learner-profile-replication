@@ -51,9 +51,11 @@ for (m,p), g in reg_info.groupby(["code_module","code_presentation"]):
             fshare = np.where(tot > 0, A[:, fcols].sum(1) / tot, 0.0)
             qshare = np.where(tot > 0, A[:, qcols].sum(1) / tot, 0.0)
         XE = np.column_stack([np.log1p(tot), active_days, week_cov, gaps, breadth, np.log1p(pre), fshare, qshare]).astype(float)
-        rec[W] = {"A": XA, "E": XE, "T": XT, "inactive": tot == 0, "total": tot}
+        # still enrolled on day W: support can only be offered to learners who have not withdrawn yet
+        enrolled = (coh.date_unregistration.isna() | (coh.date_unregistration > W)).values
+        rec[W] = {"A": XA, "E": XE, "T": XT, "inactive": tot == 0, "total": tot, "enrolled": enrolled}
     out_[(m,p)] = rec
-    print(m, p, "registered", len(g), "analysed", len(ids), "inactive28 %.1f%%" % (100*rec[28]["inactive"].mean()),
+    print(m, p, "registered", len(g), "analysed", len(ids), "inactive28 %.1f%%" % (100*rec[28]["inactive"].mean()), "withdrawn by 28/56: %d/%d" % ((~rec[28]["enrolled"]).sum(), (~rec[56]["enrolled"]).sum()),
           "noncompl %.1f%%" % (100*coh.final_result.isin(["Fail","Withdrawn"]).mean()), round(time.time()-t0,1), "s", flush=True)
 pickle.dump({"cohorts": out_, "types": types}, open(out("features.pkl"),"wb"))
 print("done", round(time.time()-t0,1))

@@ -3,7 +3,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 plt.rcParams.update({"font.family": "Liberation Serif", "font.size": 9, "axes.spines.top": False, "axes.spines.right": False,
                      "axes.edgecolor": "#555555", "axes.labelcolor": "#222222", "xtick.color": "#444444", "ytick.color": "#444444"})
-BLUE, ORANGE, AQUA, GRAY = "#257de0", "#f47230", "#00b894", "#9c9c9c"
+BLUE, ORANGE, AQUA, GRAY, PURPLE = "#257de0", "#f47230", "#00b894", "#9c9c9c", "#8e6bd6"
 from config import out
 C = pd.read_pickle(out("C_final.pkl"))
 PN = {"A": "Activity mix", "E": "Engagement indicators", "T": "Weekly trajectory"}
@@ -14,11 +14,11 @@ for ax, phi in zip(axs, "AET"):
     d = C[C.phi == phi]
     for k2, col, mk, lab in [(True, BLUE, "o", "Two profiles"), (False, ORANGE, "^", "Three or more profiles")]:
         e = d[(d.ks == 2) == k2]
-        ax.scatter(e.S_boot, e.R, s=6, c=col, marker=mk, alpha=0.35, linewidths=0, label=lab)
+        ax.scatter(e.R_half, e.R, s=6, c=col, marker=mk, alpha=0.35, linewidths=0, label=lab)
     ax.plot([0, 1], [0, 1], color="#333333", lw=1, ls="--")
     ax.axhline(0.65, color=GRAY, lw=0.8, ls=":")
-    ax.set_xlim(0, 1.02); ax.set_ylim(-0.1, 1.02); ax.set_title(PN[phi], fontsize=10)
-    ax.set_xlabel("Bootstrap stability on source cohort")
+    ax.set_xlim(-0.1, 1.02); ax.set_ylim(-0.1, 1.02); ax.set_title(PN[phi], fontsize=10)
+    ax.set_xlabel("Split-half replicability within source cohort (ARI)")
     ax.grid(color="#e6e6e6", lw=0.5)
 axs[0].set_ylabel("Cross-cohort replicability (ARI)")
 axs[0].text(0.03, 0.67, "0.65 benchmark", fontsize=7.5, color="#555555")
@@ -64,16 +64,17 @@ fig, (a1, a2) = plt.subplots(1, 2, figsize=(9.6, 3.6), dpi=300, gridspec_kw={"wi
 data, pos, cols, labs = [], [], [], []
 for i, phi in enumerate("AET"):
     d = C[C.phi == phi]
-    for j, (col, c) in enumerate([("rec_P", ORANGE), ("rec_V", AQUA), ("rec_C", BLUE)]):
-        data.append(100 * d[col].dropna().values); pos.append(i * 4 + j); cols.append(c)
+    for j, (col, c) in enumerate([("rec_P", ORANGE), ("rec_PC", PURPLE), ("rec_V", AQUA), ("rec_C", BLUE)]):
+        data.append(100 * d[col].dropna().values); pos.append(i * 5 + j); cols.append(c)
 bp = a1.boxplot(data, positions=pos, widths=0.7, patch_artist=True, showfliers=False, medianprops=dict(color="#222222", lw=1.2))
 for b, c in zip(bp["boxes"], cols): b.set_facecolor(c); b.set_alpha(0.75); b.set_edgecolor("#333333")
-a1.set_xticks([1, 5, 9]); a1.set_xticklabels([PN[p] for p in "AET"])
+a1.set_xticks([1.5, 6.5, 11.5]); a1.set_xticklabels([PN[p] for p in "AET"])
 a1.set_ylabel("Non-completers reached with a 20% budget (%)")
 from matplotlib.patches import Patch
-a1.legend(handles=[Patch(fc=ORANGE, alpha=.75, ec="#333", label="Last cohort's profiles"), Patch(fc=AQUA, alpha=.75, ec="#333", label="Lowest early activity"),
+a1.legend(handles=[Patch(fc=ORANGE, alpha=.75, ec="#333", label="Last cohort's profiles"), Patch(fc=PURPLE, alpha=.75, ec="#333", label="Profiles, then risk within profile"),
+                   Patch(fc=AQUA, alpha=.75, ec="#333", label="Lowest early activity"),
                    Patch(fc=BLUE, alpha=.75, ec="#333", label="Continuous model")], frameon=False, fontsize=7.5, loc="upper left", ncol=1)
-a1.set_ylim(10, 55); a1.grid(axis="y", color="#e6e6e6", lw=0.5); a1.set_title("(a) Targeting non-completers in the next cohort", fontsize=10)
+a1.set_ylim(5, 60); a1.grid(axis="y", color="#e6e6e6", lw=0.5); a1.set_title("(a) Targeting non-completers in the next cohort", fontsize=10)
 G = [("age35plus", "Aged 35+"), ("female", "Female"), ("disability", "Declared disability"), ("deprived", "Most deprived areas")]
 y = np.arange(len(G))
 for off, key, col, lab in [(-0.17, "recP", ORANGE, "Profiles"), (0.17, "recC", BLUE, "Continuous model")]:

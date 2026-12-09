@@ -24,7 +24,7 @@ def arrow(x1, y1, x2, y2, text=None, tx=0, ty=0, ls="-"):
         ax.text((x1+x2)/2 + tx, (y1+y2)/2 + ty, text, ha="center", va="center", fontsize=8.8, style="italic")
 
 # Row 1: source
-box(1, 44, 20, 13, "Source cohort", "presentation $p$\nof module $m$", fc="#eeeeee")
+box(1, 44, 20, 13, "Source cohort", "presentation $p$ of\nmodule $m$; learners\nenrolled on day $W$", fc="#eeeeee")
 box(27, 44, 25, 13, "Profiling pipeline $\\pi$",
     "representation · scaling ·\nalgorithm · rule for $k$ ·\nwindow · inactive learners")
 box(58, 44, 19, 13, "Source profiles", "partition of $s$ and\nclassifier $g_s$")
@@ -32,7 +32,7 @@ arrow(21.6, 50.5, 26.4, 50.5)
 arrow(52.6, 50.5, 57.4, 50.5)
 
 # Row 2: target
-box(1, 24, 20, 13, "Target cohort", "presentation $p+1$\nof the same module", fc="#eeeeee")
+box(1, 24, 20, 13, "Target cohort", "presentation $p+1$ of\nthe same module;\nenrolled on day $W$", fc="#eeeeee")
 box(27, 24, 25, 13, "Same pipeline $\\pi$", "fitted independently\non the target cohort")
 box(58, 24, 19, 13, "Target profiles", "independent\npartition $\\ell_t$")
 arrow(21.6, 30.5, 26.4, 30.5)
@@ -51,11 +51,11 @@ ax.plot([1, 99], [21.0, 21.0], color="#999999", lw=0.8, ls=(0, (2, 2)))
 ax.text(50, 21.0, "  analyses run for every pipeline and cohort pair  ", ha="center", va="center",
         fontsize=8.8, style="italic", bbox=dict(fc="white", ec="none", pad=0.5))
 box(1, 2, 28, 16, "Stability (source only)",
-    "reruns with different seeds:\n$S_{\\mathrm{seed}}$\nbootstrap resamples:\ncluster-wise Jaccard $\\gamma_j$", fc="#ffffff", ls="--")
-box(34, 2, 33, 16, "Structureless reference",
-    "Gaussian cohorts with matched\nmeans and covariances,\nsame pipeline $\\to \\tilde{R}$\ndistinctness $\\Delta = R - \\bar{R}_{\\mathrm{ref}}$", fc="#ffffff", ls="--")
+    "seeds: $S_{\\mathrm{seed}}$ (ARI)\nbootstrap: Jaccard and ARI\nsplit halves: $R_{\\mathrm{half}}$ (ARI),\nthe same procedure as $R$", fc="#ffffff", ls="--")
+box(34, 2, 33, 16, "Structureless references",
+    "Gaussian ($Q=20$) and Gaussian-\ncopula ($Q=100$) cohorts, same\npipeline $\\to \\tilde{R}$, $\\Delta$, Monte Carlo $p$;\npositive control with true groups", fc="#ffffff", ls="--")
 box(72, 2, 27, 16, "Decision value and equity",
-    "20% support budget in target:\nnon-completers reached\nversus continuous ranking;\ngaps by learner subgroup", fc="#ffffff", ls="--")
+    "20% support budget in target:\nprofile, hybrid, activity and\ncontinuous rules;\ngaps by learner subgroup", fc="#ffffff", ls="--")
 
 from config import out
 plt.savefig(out("figures/figure1_design.png"), bbox_inches="tight", facecolor="white")

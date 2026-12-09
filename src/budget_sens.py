@@ -1,9 +1,10 @@
 """Targeting results with 10%, 20% and 30% support budgets (run stage3.py consec with BUDGET=0.10 and 0.30 first)."""
 import pandas as pd, numpy as np, pickle, json
+from lib import cohort_mask
 from config import out as outp
 F = pickle.load(open(outp("features.pkl"),"rb"))["cohorts"]
 def nc_rate(r):
-    c = F[r.tgt]; m = np.ones(len(c["ids"]), bool) if r.zeta == "retain" else ~c[r.W]["inactive"]
+    c = F[r.tgt]; m = cohort_mask(c, r.W, r.zeta)
     return c["info"].final_result.isin(["Fail","Withdrawn"]).values[m].mean()
 out = {}
 rng = np.random.default_rng(3)
@@ -14,6 +15,8 @@ for tag, fn in [("10", "s3_consec_b10.pkl"), ("20", "s3_consec.pkl"), ("30", "s3
     by = {m: miss[(C.module == m).values] for m in mods}
     boots = [np.median(np.concatenate([by[m] for m in rng.choice(mods, len(mods))])) for _ in range(2000)]
     row = dict(recP=100*C.rec_P.median(), recC=100*C.rec_C.median(), recV=100*C.rec_V.median(),
+               recPV=100*C.rec_PV.median(), recPC=100*C.rec_PC.median(), recB=100*C.rec_B.median(),
+               PC_lt_C=100*(C.rec_PC < C.rec_C).mean(), PV_lt_V=100*(C.rec_PV < C.rec_V).mean(),
                P_lt_C=100*(C.rec_P < C.rec_C).mean(), P_lt_V=100*(C.rec_P < C.rec_V).mean(),
                miss_pp=100*np.median(miss), miss_ci=list(100*np.percentile(boots, [2.5, 97.5])),
                per1000=((C.rec_C - C.rec_P)*C.ncr*1000).median())

@@ -50,7 +50,9 @@ for y, ay in YEARS.items():
                 qshare = np.where(tot > 0, A[:, TYPES.index("Assessments")] / tot, 0.0)
             XE = np.column_stack([np.log1p(tot), active_days, week_cov, gaps, np.log1p(breadth),
                                   np.log1p(sessions), fshare, qshare]).astype(float)
-            rec[W] = {"A": np.log1p(A), "E": XE, "T": np.log1p(Wk), "inactive": tot == 0, "total": tot}
+            # every student in the dataset has an examination record, so none had withdrawn by day W
+            rec[W] = {"A": np.log1p(A), "E": XE, "T": np.log1p(Wk), "inactive": tot == 0, "total": tot,
+                      "enrolled": np.ones(len(ids), bool)}
         out_[(course, ay)] = rec
         print(course, ay, "day0", rec["day0"], "learners", len(ids), "actions(all) %d" % len(s),
               "inactive28 %.1f%%" % (100 * rec[28]["inactive"].mean()),

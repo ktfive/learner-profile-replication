@@ -38,6 +38,13 @@ def profile_alloc(pred, prio, y, b):
         else: w[idx] = left / len(idx); left = 0
     return w
 
+def profile_rank_alloc(pred, prio, score, b):
+    """hybrid rule: profiles in order of priority, learners within a profile by a continuous score (higher first)"""
+    rank = np.empty(len(prio), int); rank[np.asarray(prio)] = np.arange(len(prio))
+    order = np.lexsort((-score, rank[pred]))
+    w = np.zeros(len(pred)); w[order[:b]] = 1.0
+    return w
+
 def topk_alloc(score, b, rng):
     s = score + rng.uniform(0, 1e-9, len(score))
     w = np.zeros(len(score)); w[np.argsort(-s)[:b]] = 1.0
@@ -65,8 +72,7 @@ def run_pair(args):
     cs, ct = F[s], F[t]; A, Bt = s1(s), s1(t)
     for W in (28, 56):
         for zeta in ("retain","exclude"):
-            ms = np.ones(len(cs["ids"]), bool) if zeta == "retain" else ~cs[W]["inactive"]
-            mt = np.ones(len(ct["ids"]), bool) if zeta == "retain" else ~ct[W]["inactive"]
+            ms = cohort_mask(cs, W, zeta); mt = cohort_mask(ct, W, zeta)
             info_s = cs["info"][ms].reset_index(drop=True); info_t = ct["info"][mt].reset_index(drop=True)
             ys = info_s.final_result.isin(["Fail","Withdrawn"]).values.astype(int)
             yt = info_t.final_result.isin(["Fail","Withdrawn"]).values.astype(int)
@@ -94,7 +100,7 @@ def run_pair(args):
                             pred = model.predict(Xt)
                             row = dict(src=s, tgt=t, module=s[0], W=W, zeta=zeta, phi=phi, tau=tau, algo=algo, kappa=kappa,
                                        ks=ks, kt=kt, R=adjusted_rand_score(pred, lab_t), PS=comembership_strength(lab_t, pred),
-                                       sil_s=es[ks]["sil"])
+                                       sil_s=es[ks]["sil"], R_half=es[ks]["rhalf"])
                             if full:
                                 vals = [np.mean(pred[nb[pred == j]] == j) for j in np.unique(pred)]
                                 row.update(IGP_mean=float(np.mean(vals)), IGP_min=float(np.min(vals)))
@@ -103,12 +109,20 @@ def run_pair(args):
                                     lp = LogisticRegression(max_iter=2000).fit(Hs, ys); pp = lp.predict_proba(Ht)[:, 1]
                                     auc_p = roc_auc_score(yt, pp) if len(np.unique(pp)) > 1 else 0.5
                                 else: auc_p = 0.5
-                                row.update(AUC_prof=auc_p, AUC_cont=auc_c,
+                                # continuous indicators plus profile memberships: do profiles add information?
+                                lb = LogisticRegression(max_iter=2000).fit(np.hstack([Xs, Hs]), ys)
+                                pbth = lb.predict_proba(np.hstack([Xt, Ht]))[:, 1]
+                                auc_b = roc_auc_score(yt, pbth); wB = topk_alloc(pbth, b, rng)
+                                row.update(AUC_prof=auc_p, AUC_cont=auc_c, AUC_both=auc_b, rec_B=recall(wB, yt),
                                            rho=(auc_p - .5) / (auc_c - .5) if auc_c >= .55 else np.nan,
                                            V=cramers_v(pred, info_t.final_result.values))
                                 rates = np.array([ys[lab_s == j].mean() if (lab_s == j).any() else 0 for j in range(ks)])
-                                wP = profile_alloc(pred, np.argsort(-rates), yt, b)
-                                row.update(rec_P=recall(wP, yt), rec_C=recall(wC, yt), rec_V=recall(wV, yt))
+                                prio = np.argsort(-rates)
+                                wP = profile_alloc(pred, prio, yt, b)
+                                wPV = profile_rank_alloc(pred, prio, vol + rng.uniform(0, 1e-9, len(vol)), b)   # within profile: lowest activity first
+                                wPC = profile_rank_alloc(pred, prio, pc + rng.uniform(0, 1e-9, len(pc)), b)     # within profile: highest risk first
+                                row.update(rec_P=recall(wP, yt), rec_C=recall(wC, yt), rec_V=recall(wV, yt),
+                                           rec_PV=recall(wPV, yt), rec_PC=recall(wPC, yt))
                                 for gname, g in G.items():
                                     row[f"recP_{gname}"] = recall(wP, yt, g); row[f"recP_not_{gname}"] = recall(wP, yt, ~g)
                                     row[f"recC_{gname}"] = recall(wC, yt, g); row[f"recC_not_{gname}"] = recall(wC, yt, ~g)

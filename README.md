@@ -2,7 +2,7 @@
 
 Code for the study *Stable but Not Transferable: A Multiverse Replication of Learner Engagement Profiles and Their Value for Targeting Support in Distance Education*.
 
-The analysis transfers clustering-based engagement profiles learned on one presentation of an Open University module to the next presentation, for 432 profiling pipelines, and estimates stability, cross-cohort replicability, distinctness from a structureless Gaussian reference, information about non-completion, the share of next-cohort non-completers reached under a 20% support budget, and targeting gaps for learner groups. Study 2 repeats the analysis (without the equity part) on two blended first-year courses at KU Leuven, 2018–2021.
+The analysis transfers clustering-based engagement profiles learned on one presentation of an Open University module to the next presentation, for 432 profiling pipelines, and estimates stability (seed, bootstrap Jaccard and bootstrap ARI), split-half and cross-cohort replicability on the same ARI scale, distinctness from two structureless references (Gaussian and Gaussian copula, with Monte Carlo tests) and a positive control with simulated groups, information about non-completion, the share of next-cohort non-completers reached under a 20% support budget by profile, hybrid, activity and continuous rules, and targeting gaps for learner groups. Learners who had withdrawn before the day of the support decision are excluded. Study 2 repeats the analysis (without the equity part) on two blended first-year courses at KU Leuven, 2018–2021.
 
 ## Data
 
@@ -18,12 +18,13 @@ python src/run_all.py        # Study 1 (OULAD)
 python src/run_study2.py     # Study 2 (KU Leuven)
 ```
 
-Environment variables: `OULAD_DIR` (folder with the CSV files, default `data/`), `OUT_DIR` (outputs, default `results/`), `Q` (reference draws, default 10). The full run takes about 45 minutes on a two-core CPU; no GPU is needed. All random operations use fixed seeds. Study 2 uses `KUL_DIR` (default `data_kul/dataset/`) and `KUL_OUT_DIR` (default `results_kul/`) and takes about 6 minutes.
+Environment variables: `OULAD_DIR` (folder with the CSV files, default `data/`), `OUT_DIR` (outputs, default `results/`), `Q_COPULA` and `Q_GAUSS` (reference draws, default 100 and 20). The full run takes about 5 hours on a two-core CPU, most of it for the references (`stage4.py` can be stopped and restarted; finished pairs are kept); no GPU is needed. All random operations use fixed seeds. Study 2 uses `KUL_DIR` (default `data_kul/dataset/`) and `KUL_OUT_DIR` (default `results_kul/`) and takes about 1 hour.
 
 ## Outputs
 
 * `results/results.json` – all statistics reported in the paper
 * `results/budget_sensitivity.json` – targeting results for the three budgets
+* `results/sim_control.json` – positive control
 * `results/C_final.pkl` – one row per pipeline and source–target pair
 * `results/figures/` – Figures 1–4
 * `results_kul/results_kul.json` – Study 2 statistics (Section 5 and Table 9)
@@ -37,7 +38,8 @@ Environment variables: `OULAD_DIR` (folder with the CSV files, default `data/`),
 | `stage1.py` | profiles for every pipeline, cohort and number of profiles |
 | `stage2.py` | seed and bootstrap stability on source cohorts |
 | `stage3.py` | transfer to the next cohort, criterion validity, targeting and equity |
-| `stage4.py` | structureless Gaussian reference |
+| `stage4.py` | structureless references (Gaussian and Gaussian copula) |
+| `sim_control.py` | positive control: simulated cohorts with and without groups |
 | `analyze.py` | tables, confidence intervals, analysis of variance, prospective selection |
 | `budget_sens.py` | targeting with 10%, 20% and 30% support budgets |
 | `figs.py`, `fig1_design.py` | figures |
