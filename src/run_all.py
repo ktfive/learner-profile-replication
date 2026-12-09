@@ -1,0 +1,30 @@
+"""Run the complete analysis in order. Usage: python src/run_all.py
+Set OULAD_DIR to the folder with the OULAD CSV files (default: ./data) and OUT_DIR for outputs (default: ./results).
+Typical run time on a two-core CPU: about 45 minutes."""
+import subprocess, sys, time, os
+here = os.path.dirname(os.path.abspath(__file__))
+steps = [
+    ("Build engagement features", ["prep.py"], 1),
+    ("Stage 1: profiles for every pipeline and cohort", ["stage1.py"], 6),
+    ("Stage 2: seed and bootstrap stability", ["stage2.py"], 12),
+    ("Stage 3: transfer, criterion, targeting, equity (consecutive pairs)", ["stage3.py", "consec"], 1),
+    ("Stage 3: 10% support budget", ["stage3.py", "consec"], 1, {"BUDGET": "0.10"}),
+    ("Stage 3: 30% support budget", ["stage3.py", "consec"], 1, {"BUDGET": "0.30"}),
+    ("Stage 3: sensitivity (non-consecutive pairs)", ["stage3.py", "forward"], 1),
+    ("Stage 3: sensitivity (cross-module pairs)", ["stage3.py", "cross"], 2),
+    ("Stage 4: structureless Gaussian reference (Q=10)", ["stage4.py"], 12),
+    ("Tables and statistics", ["analyze.py"], 1),
+    ("Budget sensitivity", ["budget_sens.py"], 1),
+    ("Figures 2-4", ["figs.py"], 1),
+    ("Figure 1", ["fig1_design.py"], 1),
+]
+total = sum(s[2] for s in steps); done = 0; t0 = time.time()
+for i, step in enumerate(steps, 1):
+    name, args, est = step[:3]; extra = step[3] if len(step) > 3 else {}
+    print(f"\n[{i}/{len(steps)}] {name}  (about {est} min; estimated {total - done} min left)", flush=True)
+    env = dict(os.environ, Q=os.environ.get("Q", "10"), BUDGET="0.20"); env.update(extra)
+    r = subprocess.run([sys.executable, os.path.join(here, args[0])] + args[1:], cwd=here, env=env)
+    if r.returncode != 0:
+        print(f"Step failed: {name}"); sys.exit(r.returncode)
+    done += est
+print(f"\nFinished in {(time.time() - t0) / 60:.1f} min. Results: results/results.json; figures: results/figures/")
