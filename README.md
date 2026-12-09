@@ -1,6 +1,6 @@
-# Learner-profile replication in distance education
+# Learner-profile replication in online learning
 
-Code for the study *Stable but Not Transferable: A Multiverse Replication of Learner Engagement Profiles and Their Value for Targeting Support in Distance Education*.
+Code for the study *Beyond Learner Typologies: A Multiverse Analysis of the Replicability, Distinctness, and Decision Value of Engagement Profiles in Online Learning*.
 
 The analysis transfers clustering-based engagement profiles learned on one presentation of an Open University module to the next presentation, for 432 profiling pipelines, and estimates stability (seed, bootstrap Jaccard and bootstrap ARI), split-half and cross-cohort replicability on the same ARI scale, distinctness from two structureless references (Gaussian and Gaussian copula, with Monte Carlo tests) and a positive control with simulated groups, information about non-completion, the share of next-cohort non-completers reached under a 20% support budget by profile, hybrid, activity and continuous rules, and targeting gaps for learner groups. Learners who had withdrawn before the day of the support decision are excluded. Study 2 repeats the analysis (without the equity part) on two blended first-year courses at KU Leuven, 2018–2021.
 
