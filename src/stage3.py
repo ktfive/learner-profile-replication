@@ -21,6 +21,8 @@ CROSS = [((a, p), (b, p)) for p in ["2013B","2013J","2014B","2014J"] for a in MO
          if a != b and (a, p) in F and (b, p) in F]
 
 def groups(info):
+    if "gender" not in info:   # Study 2 (KU Leuven) has no demographic fields
+        return {}
     return {"disability": (info.disability == "Y").values,
             "deprived": info.imd_band.isin(["0-10%","10-20"]).values,
             "age35plus": (info.age_band != "0-35").values,
