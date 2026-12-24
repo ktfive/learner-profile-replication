@@ -31,31 +31,40 @@ plt.tight_layout(); plt.savefig(out("figures/figure2_stability_vs_replicability.
 P = C.groupby("pipe").agg(med=("R", "median"), q1=("R", lambda x: x.quantile(.25)), q3=("R", lambda x: x.quantile(.75))).sort_values("med").reset_index()
 parts = P["pipe"].str.split("|", expand=True); parts.columns = ["phi","tau","algo","kappa","W","zeta"]
 P = pd.concat([P, parts], axis=1); x = np.arange(len(P))
-fig = plt.figure(figsize=(9.6, 6.4), dpi=300)
-gs = fig.add_gridspec(2, 1, height_ratios=[1.25, 1.6], hspace=0.06)
+fig = plt.figure(figsize=(9.6, 7.0), dpi=300)
+gs = fig.add_gridspec(2, 1, height_ratios=[1.15, 1.75], hspace=0.05)
 ax = fig.add_subplot(gs[0])
 ax.fill_between(x, P.q1, P.q3, color=BLUE, alpha=0.18, lw=0, label="Interquartile range across 15 pairs")
 ax.plot(x, P.med, color=BLUE, lw=1.6, label="Median across 15 pairs")
 ax.axhline(0.65, color="#333333", lw=0.9, ls="--"); ax.text(4, 0.67, "0.65 benchmark", fontsize=8)
+below = int((P.med < 0.65).sum())
+ax.axvline(below - 0.5, color="#999999", lw=0.6, ls=":")
+ax.text(below - 6, 0.04, f"{below} pipelines below 0.65", fontsize=7.5, ha="right", color="#555555")
+ax.text(below + 6, 0.04, f"{len(P) - below} pipelines at or above 0.65", fontsize=7.5, ha="left", color="#555555")
 ax.set_ylabel("Cross-cohort replicability (ARI)"); ax.set_xlim(-2, len(P) + 1); ax.set_xticks([])
 ax.legend(loc="upper left", frameon=False, fontsize=8); ax.grid(axis="y", color="#e6e6e6", lw=0.5)
 ax2 = fig.add_subplot(gs[1], sharex=ax)
-rows = [("phi", [("A","Activity mix"),("E","Engagement indicators"),("T","Weekly trajectory")]),
-        ("tau", [("z","Within-cohort z"),("anchored","Source-anchored z"),("rank","Percentile rank")]),
-        ("algo", [("kmeans","k-means"),("ward","Ward"),("gmm","Gaussian mixture"),("kmedoids","k-medoids")]),
-        ("kappa", [("sil","Max silhouette"),("fixed4","Fixed k = 4"),("ps","Prediction strength")]),
-        ("W", [("28","28-day window"),("56","56-day window")]),
-        ("zeta", [("retain","Inactive retained"),("exclude","Inactive excluded")])]
+rows = [("Representation", "phi", [("A","Activity mix"),("E","Engagement indicators"),("T","Weekly trajectory")]),
+        ("Scaling", "tau", [("z","Within-cohort z"),("anchored","Source-anchored z"),("rank","Percentile rank")]),
+        ("Algorithm", "algo", [("kmeans","k-means"),("ward","Ward"),("gmm","Gaussian mixture"),("kmedoids","k-medoids")]),
+        ("Number of profiles", "kappa", [("sil","Max silhouette"),("fixed4","Fixed k = 4"),("ps","Prediction strength")]),
+        ("Window", "W", [("28","28-day window"),("56","56-day window")]),
+        ("Inactive learners", "zeta", [("retain","Inactive retained"),("exclude","Inactive excluded")])]
 ylab, yy = [], 0
-for f, levels in rows:
+for gi, (gname, f, levels) in enumerate(rows):
+    top = -yy + 0.5; bottom = -(yy + len(levels) - 1) - 0.5
+    if gi % 2 == 0: ax2.axhspan(bottom, top, color="#f2f2f2", lw=0, zorder=0)
+    ax2.text(len(P) + 6, (top + bottom) / 2, gname, fontsize=7.5, va="center", ha="left", color="#444444")
     for lv, name in levels:
         m = (P[f] == lv).values
-        ax2.scatter(x[m], np.full(m.sum(), -yy), s=2.2, c="#333333", marker="s", linewidths=0)
+        ax2.vlines(x[m], -yy - 0.38, -yy + 0.38, color="#222222", lw=0.7, zorder=2)
         ylab.append((-yy, name)); yy += 1
-    yy += 0.6
+    yy += 0.35
+ax2.axvline(below - 0.5, color="#999999", lw=0.6, ls=":")
+ax2.set_ylim(-yy + 0.3, 0.7)
 ax2.set_yticks([v for v, _ in ylab]); ax2.set_yticklabels([n for _, n in ylab], fontsize=7.5)
-ax2.set_xlabel("432 profiling pipelines, sorted by median replicability"); ax2.set_xticks([])
-for s in ("left", "bottom"): ax2.spines[s].set_visible(False)
+ax2.set_xlabel("432 profiling pipelines, sorted by median replicability (each vertical line marks the choice made by one pipeline)"); ax2.set_xticks([])
+for s_ in ("left", "bottom", "top", "right"): ax2.spines[s_].set_visible(False)
 ax2.tick_params(axis="y", length=0)
 plt.savefig(out("figures/figure3_specification_curve.png"), bbox_inches="tight", facecolor="white")
 

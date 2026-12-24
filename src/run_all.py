@@ -1,6 +1,6 @@
 """Run the complete analysis in order. Usage: python src/run_all.py
 Set OULAD_DIR to the folder with the OULAD CSV files (default: ./data) and OUT_DIR for outputs (default: ./results).
-Typical run time on a two-core CPU: about 5 hours, most of it for the structureless references."""
+Typical run time on a two-core CPU: about 9 hours, most of it for the structureless references and simulations."""
 import subprocess, sys, time, os
 here = os.path.dirname(os.path.abspath(__file__))
 steps = [
@@ -18,6 +18,12 @@ steps = [
     ("Budget sensitivity", ["budget_sens.py"], 1),
     ("Figures 2-4", ["figs.py"], 1),
     ("Figure 1", ["fig1_design.py"], 1),
+    ("Sensitivity: sample-size-matched replicability", ["stage5_matched.py"], 5),
+    ("Sensitivity: repeat registrations", ["stage3_overlap.py"], 3),
+    ("Sensitivity: alternative structureless references", ["stage4b.py"], 45),
+    ("Sensitivity: full-pipeline copula reference (W = 28)", ["stage4c.py"], 100),
+    ("Sensitivity: extended positive control", ["sim_control2.py"], 100),
+    ("Appendix A: statistics", ["analyze_appendix.py"], 3),
 ]
 total = sum(s[2] for s in steps); done = 0; t0 = time.time()
 for i, step in enumerate(steps, 1):

@@ -18,7 +18,7 @@ python src/run_all.py        # Study 1 (OULAD)
 python src/run_study2.py     # Study 2 (KU Leuven)
 ```
 
-Environment variables: `OULAD_DIR` (folder with the CSV files, default `data/`), `OUT_DIR` (outputs, default `results/`), `Q_COPULA` and `Q_GAUSS` (reference draws, default 100 and 20). The full run takes about 5 hours on a two-core CPU, most of it for the references (`stage4.py` can be stopped and restarted; finished pairs are kept); no GPU is needed. All random operations use fixed seeds. Study 2 uses `KUL_DIR` (default `data_kul/dataset/`) and `KUL_OUT_DIR` (default `results_kul/`) and takes about 1 hour.
+Environment variables: `OULAD_DIR` (folder with the CSV files, default `data/`), `OUT_DIR` (outputs, default `results/`), `Q_COPULA` and `Q_GAUSS` (reference draws, default 100 and 20). The full run takes about 9 hours on a two-core CPU (about 5 hours without the sensitivity analyses of Appendix A), most of it for the references (`stage4.py` can be stopped and restarted; finished pairs are kept); no GPU is needed. All random operations use fixed seeds. Study 2 uses `KUL_DIR` (default `data_kul/dataset/`) and `KUL_OUT_DIR` (default `results_kul/`) and takes about 1 hour.
 
 ## Outputs
 
@@ -28,6 +28,8 @@ Environment variables: `OULAD_DIR` (folder with the CSV files, default `data/`),
 * `results/C_final.pkl` – one row per pipeline and source–target pair
 * `results/figures/` – Figures 1–4
 * `results_kul/results_kul.json` – Study 2 statistics (Section 5 and Table 9)
+* `results/results_appendix.json`, `results_kul/results_appendix.json` – sensitivity analyses (Appendix A)
+* `results/sim_control2.json` – extended positive control
 
 ## Scripts
 
@@ -46,6 +48,12 @@ Environment variables: `OULAD_DIR` (folder with the CSV files, default `data/`),
 | `prep_kul.py` | Study 2: cohorts and representations for the KU Leuven dataset |
 | `analyze_kul.py` | Study 2: statistics for Section 5 and Table 9 |
 | `run_study2.py` | Study 2: runs all steps in order |
+| `stage5_matched.py` | Appendix A: split-half and cross-cohort replicability on half samples of equal size, with splits independent of the choice of *k* |
+| `stage3_overlap.py` | Appendix A (Study 1): replicability and targeting without students registered in both cohorts of a pair |
+| `stage4b.py` | Appendix A: alternative structureless references (independent permutation; uniform on the principal-component box) |
+| `stage4c.py` | Appendix A: copula reference with the complete pipeline, including the choice of *k*, repeated on each reference data set |
+| `sim_control2.py` | Appendix A: positive control varying separation, group proportions, covariance, sample size and distribution shape |
+| `analyze_appendix.py` | Appendix A: statistics of the analyses above, variance components, intervals for the equity gaps (writes `results_appendix.json`) |
 
 ## License
 

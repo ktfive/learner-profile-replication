@@ -14,6 +14,10 @@ steps = [
     ("Stage 3: sensitivity (two-year pairs)", ["stage3.py", "forward"], 1),
     ("Stage 4: structureless references (Gaussian Q=20, Gaussian copula Q=100)", ["stage4.py"], 50),
     ("Statistics for Section 5 and Table 9", ["analyze_kul.py"], 1),
+    ("Sensitivity: sample-size-matched replicability", ["stage5_matched.py"], 2),
+    ("Sensitivity: alternative structureless references", ["stage4b.py"], 5),
+    ("Sensitivity: full-pipeline copula reference (W = 28)", ["stage4c.py"], 10),
+    ("Appendix A: statistics", ["analyze_appendix.py"], 1),
 ]
 total = sum(s[2] for s in steps); done = 0; t0 = time.time()
 for i, step in enumerate(steps, 1):
